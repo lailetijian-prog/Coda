@@ -2,7 +2,7 @@ name: iOS IPA
 on: workflow_dispatch
 jobs:
   ipa:
-    runs-on: macos-26
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Build unsigned iOS IPA
