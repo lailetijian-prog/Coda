@@ -547,8 +547,13 @@ struct NowPlayingView: View {
             let controlsHeight = metrics.progressHeight + metrics.progressGap
                 + metrics.transportHeight + metrics.transportGap
                 + metrics.volumeHeight + metrics.utilityGap + metrics.utilityHeight
+            // Reserve room for the two-line lyrics under the artwork while
+            // lyrics are loading or present; songs without lyrics keep the
+            // full-size cover.
+            let showsTwoLineLyrics = player.lyrics == nil || player.lyrics?.isEmpty == false
+            let lyricsHeight: CGFloat = showsTwoLineLyrics ? 76 : 0
             let coverSize = max(0, min(width,
-                available.size.height - controlsHeight - iPadMetadataHeight - 32))
+                available.size.height - controlsHeight - iPadMetadataHeight - 32 - lyricsHeight))
             VStack(spacing: 0) {
                 portraitArtworkLink(size: coverSize, expanded: true)
                     .background {
@@ -560,6 +565,11 @@ struct NowPlayingView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if showsTwoLineLyrics {
+                    PortraitTwoLineLyrics()
+                        .frame(width: controlsWidth, height: 64)
+                        .padding(.top, 12)
+                }
                 NowPlayingTrackInfoRow(
                     onOpenDestination: openTrackDestination,
                     largeMetadata: true,
@@ -603,22 +613,55 @@ struct NowPlayingView: View {
     @ViewBuilder
     private func portraitArtworkLink(size: CGFloat, expanded: Bool) -> some View {
         if let album = player.currentTrack?.album, album.id != 0 {
-            Button {
-                openTrackDestination(.album(album.id))
-            } label: {
+            if expanded {
+                // Artwork page: tap opens the album (as before), a horizontal
+                // swipe changes track — left for next, right for previous.
+                // A plain tap/drag pair instead of a Button so a swipe that
+                // ends inside the cover cannot also fire the album action.
                 Color.clear
                     .frame(width: size, height: size)
                     .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .onTapGesture { openTrackDestination(.album(album.id)) }
+                    .gesture(artworkSwipeGesture)
+                    .accessibilityLabel("打开专辑：\(album.name)")
+                    .accessibilityHint("左滑下一首，右滑上一首")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("portraitLargeArtwork")
+            } else {
+                Button {
+                    openTrackDestination(.album(album.id))
+                } label: {
+                    Color.clear
+                        .frame(width: size, height: size)
+                        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .noFocusRing()
+                .accessibilityLabel("打开专辑：\(album.name)")
+                .accessibilityIdentifier("portraitSmallArtwork")
             }
-            .buttonStyle(.plain)
-            .noFocusRing()
-            .accessibilityLabel("打开专辑：\(album.name)")
-            .accessibilityIdentifier(expanded ? "portraitLargeArtwork" : "portraitSmallArtwork")
+        } else if expanded {
+            // No album to open, but the artwork page still swipes between tracks.
+            Color.clear
+                .frame(width: size, height: size)
+                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .gesture(artworkSwipeGesture)
+                .accessibilityHidden(true)
         } else {
             Color.clear.frame(width: size, height: size)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
+    }
+
+    private var artworkSwipeGesture: some Gesture {
+        DragGesture(minimumDistance: 50)
+            .onEnded { value in
+                let dx = value.translation.width
+                let dy = value.translation.height
+                guard abs(dx) > 70, abs(dx) > abs(dy) * 1.5 else { return }
+                if dx < 0 { player.next() } else { player.previous() }
+            }
     }
 
     private var portraitMetadataActionsWidth: CGFloat {
@@ -1267,6 +1310,46 @@ struct NowPlayingView: View {
 
 }
 
+
+#if os(iOS)
+/// Two-line lyrics under the artwork on the portrait cover page: the current
+/// line and the next one, driven by the same lyrics cursor as the full
+/// lyrics column. Before the first line, the upcoming line shows as "next".
+private struct PortraitTwoLineLyrics: View {
+    @EnvironmentObject private var player: PlayerService
+    @ObservedObject private var cursor = PlayerService.shared.lyricsCursor
+
+    var body: some View {
+        let lines = player.lyrics?.lines ?? []
+        let index = cursor.activeIndex
+        let current = index.flatMap { lines.indices.contains($0) ? lines[$0] : nil }
+        let nextIndex = (index ?? -1) + 1
+        let next = lines.indices.contains(nextIndex) ? lines[nextIndex] : nil
+        VStack(spacing: 6) {
+            Text(displayText(current))
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.white)
+                .id(current?.id)
+            Text(displayText(next))
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.55))
+                .id(next?.id)
+        }
+        .lineLimit(1)
+        .truncationMode(.tail)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .animation(.easeInOut(duration: 0.25), value: index)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(current.map { "当前歌词：\($0.text)" } ?? "歌词")
+    }
+
+    private func displayText(_ line: LyricLine?) -> String {
+        guard let line, !line.text.isEmpty else { return "♪" }
+        return line.text
+    }
+}
+#endif
 
 /// The main lyric line. Renders karaoke-style per-character highlighting from
 /// verbatim (`yrc`) timings, driven live by the player, when the line is active
