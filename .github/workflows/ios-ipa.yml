@@ -1,0 +1,18 @@
+name: iOS IPA
+on: workflow_dispatch
+jobs:
+  ipa:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned iOS IPA
+        run: |
+          xcodebuild -workspace ios/CodaIOS.xcworkspace -scheme CodaIOS -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/ios-dd" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          APP="$RUNNER_TEMP/ios-dd/Build/Products/Release-iphoneos/CodaIOS.app"
+          mkdir -p "$RUNNER_TEMP/payload/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/payload/Payload/"
+          (cd "$RUNNER_TEMP/payload" && zip -qry "$GITHUB_WORKSPACE/Coda-iOS.ipa" Payload)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Coda-iOS-ipa
+          path: Coda-iOS.ipa
