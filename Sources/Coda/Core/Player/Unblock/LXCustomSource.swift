@@ -58,7 +58,7 @@ struct LXCustomSource: UnblockSource {
         ]
         switch query.origin {
         case .netease:
-            guard let songID = await NeteaseSongLookup.shared.songID(for: query) else { return nil }
+            guard let songID = try? await NeteaseSongLookup.shared.songID(for: query) else { return nil }
             info["songmid"] = String(songID)
             info["id"] = String(songID)
             info["source"] = "wy"
@@ -77,7 +77,7 @@ struct LXCustomSource: UnblockSource {
             info["source"] = "kg"
             return ("kg", info)
         case .qishui:
-            if let songID = await NeteaseSongLookup.shared.songID(for: query) {
+            if let songID = try? await NeteaseSongLookup.shared.songID(for: query) {
                 info["songmid"] = String(songID)
                 info["id"] = String(songID)
                 info["source"] = "wy"
