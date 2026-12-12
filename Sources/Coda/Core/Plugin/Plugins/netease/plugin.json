@@ -1,0 +1,71 @@
+{
+  "coda": 1,
+  "id": "netease",
+  "name": {
+    "zh-Hans": "网易云音乐",
+    "en": "NetEase Cloud Music"
+  },
+  "version": "1.0.0",
+  "author": "coda-plugins",
+  "description": {
+    "zh-Hans": "接入网易云音乐，支持扫码登录、曲库与歌单管理、搜索、首页推荐、每日推荐、私人漫游、心动模式、排行榜与歌单广场。按登录账号权限支持标准至 Hi-Res、高清臻音、沉浸环绕声及超清母带播放，并提供逐字歌词与翻译、评论、听歌排行、云盘管理与听歌记录上报。",
+    "en": "Connect NetEase Cloud Music with QR sign-in, library and playlist management, search, Home, Daily Picks, Personal FM, Heart Mode, charts, browse, word-timed lyrics with translations, comments, listening rankings, cloud drive, and play reporting. Playback supports Standard through Hi-Res, Spatial Audio, and Master tiers according to your account entitlements."
+  },
+  "main": "index.js",
+  "host": ">=0.1.0",
+  "permissions": [
+    "net",
+    "storage",
+    "secrets",
+    "files.pick"
+  ],
+  "hosts": [
+    "*.music.163.com",
+    "*.127.net",
+    "*.netease.com",
+    "*.music.126.net"
+  ],
+  "secrets": [
+    "session"
+  ],
+  "sources": [
+    {
+      "id": "netease",
+      "name": {
+        "zh-Hans": "网易云音乐",
+        "en": "NetEase Cloud Music"
+      },
+      "shortName": {
+        "zh-Hans": "网易云",
+        "en": "NetEase"
+      },
+      "mark": {
+        "palette": [
+          "#FF2600",
+          "#FF8A7A",
+          "#D4142A",
+          "#FFB3AE"
+        ]
+      },
+      "requires": [
+        "search@1",
+        "songs@1",
+        "playback.audio@1",
+        "reports@1",
+        "lyrics@1",
+        "auth@1",
+        "library@1",
+        "catalog@1",
+        "recommendations@1",
+        "explore@1",
+        "mutations@1",
+        "coda.home@1",
+        "coda.charts@1",
+        "coda.browse@1",
+        "coda.comments@1",
+        "coda.cloud@1",
+        "coda.stats@1"
+      ]
+    }
+  ]
+}

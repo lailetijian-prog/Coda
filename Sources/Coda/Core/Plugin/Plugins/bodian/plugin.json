@@ -1,0 +1,69 @@
+{
+  "coda": 1,
+  "id": "bodian",
+  "name": {
+    "zh-Hans": "波点音乐",
+    "en": "Bodian Music"
+  },
+  "version": "1.0.0",
+  "author": "coda-plugins",
+  "description": {
+    "zh-Hans": "接入波点音乐，支持扫码登录、曲库与歌单管理、搜索、首页推荐、排行榜与发现浏览。按登录账号权限支持标准至 Hi-Res、臻品音质、臻品全景声及臻品母带播放，并提供逐字歌词与评论。请求签名与登录流程移植自 bodian-music-api（AGPL-3.0）。",
+    "en": "Connect Bodian Music with QR sign-in, library and playlist management, search, Home, charts, explore, word-timed lyrics, and comments. Playback supports Standard through Hi-Res, Master, and Spatial tiers according to your account entitlements. Request signing and sign-in ported from bodian-music-api (AGPL-3.0)."
+  },
+  "main": "index.js",
+  "host": ">=0.1.0",
+  "permissions": [
+    "net",
+    "storage",
+    "secrets"
+  ],
+  "hosts": [
+    "bd-api.kuwo.cn",
+    "mlyric.kuwo.cn"
+  ],
+  "sources": [
+    {
+      "id": "bodian",
+      "name": {
+        "zh-Hans": "波点音乐",
+        "en": "Bodian Music"
+      },
+      "shortName": {
+        "zh-Hans": "波点",
+        "en": "Bodian"
+      },
+      "mark": {
+        "palette": [
+          "#05C995",
+          "#3FD9B4",
+          "#067A63",
+          "#7FE3C6"
+        ]
+      },
+      "requires": [
+        "search@1",
+        "songs@1",
+        "playback.audio@1",
+        "reports@1",
+        "lyrics@1",
+        "auth@1",
+        "library@1",
+        "catalog@1",
+        "recommendations@1",
+        "explore@1",
+        "mutations@1",
+        "coda.home@1",
+        "coda.charts@1",
+        "coda.comments@1"
+      ]
+    }
+  ],
+  "legacy": {
+    "bodian": {
+      "keychain": [
+        "bodian.device.v1"
+      ]
+    }
+  }
+}

@@ -107,7 +107,7 @@ struct LXCustomSource: UnblockSource {
             if let albumAudioID = query.kugouAlbumAudioID { info["albumAudioId"] = albumAudioID }
             info["source"] = "kg"
             return ("kg", info)
-        case .qishui:
+        case .qishui, .bodian:
             if let songID = (try? await NeteaseSongLookup.shared.songID(for: query)) ?? nil {
                 info["songmid"] = String(songID)
                 info["id"] = String(songID)

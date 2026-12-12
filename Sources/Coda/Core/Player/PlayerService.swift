@@ -1523,6 +1523,8 @@ final class PlayerService: ObservableObject {
             } catch {
                 return nil
             }
+        case .bodian:
+            return try? await BodianPluginAPI.shared.songURL(song: song)?.url
         case .qishui, .netease:
             return nil
         }

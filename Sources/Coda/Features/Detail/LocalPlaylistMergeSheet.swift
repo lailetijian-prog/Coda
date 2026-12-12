@@ -40,6 +40,7 @@ struct LocalPlaylistMergeSheet: View {
         case .qq: return "QQ"
         case .kugou: return "酷狗"
         case .qishui: return "汽水"
+        case .bodian: return "波点"
         case nil: return ""
         }
     }
@@ -288,6 +289,7 @@ struct LocalPlaylistMergeSheet: View {
         case .qq: return try await QQPlaylistMerger.ownedQQPlaylists()
         case .kugou: return try await KugouPlaylistMerger.ownedKugouPlaylists()
         case .qishui: return try await QishuiPlaylistMerger.ownedQishuiPlaylists()
+        case .bodian: throw MusicProviderError.unsupported
         }
     }
 
@@ -297,6 +299,7 @@ struct LocalPlaylistMergeSheet: View {
         case .qq: return try await QQPlaylistMerger.createQQPlaylist(name: name)
         case .kugou: return try await KugouPlaylistMerger.createKugouPlaylist(name: name)
         case .qishui: return try await QishuiPlaylistMerger.createQishuiPlaylist(name: name)
+        case .bodian: throw MusicProviderError.unsupported
         }
     }
 
@@ -307,6 +310,7 @@ struct LocalPlaylistMergeSheet: View {
         case .qq: return try await QQPlaylistMerger.merge(playlist, into: target, onProgress: onProgress)
         case .kugou: return try await KugouPlaylistMerger.merge(playlist, into: target, onProgress: onProgress)
         case .qishui: return try await QishuiPlaylistMerger.merge(playlist, into: target, onProgress: onProgress)
+        case .bodian: throw MusicProviderError.unsupported
         }
     }
 

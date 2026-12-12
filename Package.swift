@@ -54,7 +54,7 @@ let package = Package(
             ],
             path: "Sources/Coda",
             exclude: ["Resources"],
-            resources: [.copy("Features/Home/QishuiModeIcons"), .copy("Core/Player/Unblock/LXScripts")],
+            resources: [.copy("Features/Home/QishuiModeIcons"), .copy("Core/Player/Unblock/LXScripts"), .copy("Core/Plugin/Plugins")],
             swiftSettings: [
                 .swiftLanguageMode(.v5),
             ]

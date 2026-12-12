@@ -27,6 +27,7 @@ final class AccountStore: ObservableObject {
         case .qq: return QQMusicAuth.shared.isLoggedIn
         case .qishui: return QishuiMusicAPI.shared.isLoggedIn
         case .kugou: return KugouMusicAuth.shared.isLoggedIn
+        case .bodian: return BodianPluginAPI.shared.isLoggedIn
         }
     }
     var authenticatedAccountID: Int? {
@@ -40,6 +41,7 @@ final class AccountStore: ObservableObject {
         case .qq: return QQMusicAuth.shared.uin
         case .qishui: return QishuiMusicAPI.shared.userID
         case .kugou: return KugouMusicAuth.shared.userId
+        case .bodian: return BodianPluginAPI.shared.userID
         }
     }
     var offlineScope: String? {
@@ -78,6 +80,7 @@ final class AccountStore: ObservableObject {
     }
 
     private init() {
+        PluginHost.preloadAll()
         if provider == .netease, let snapshot = AccountSnapshotStorage.shared.load(fingerprint: NeteaseClient.shared.authenticationFingerprint) {
             profile = snapshot.profile
             likedTrackIDs = snapshot.likedTrackIDs
@@ -281,7 +284,9 @@ final class AccountStore: ObservableObject {
         PlayerService.shared.resetForMusicAccountChange()
         if provider != .netease {
             if provider == .qishui { try QishuiMusicAPI.shared.logout() }
-            else if provider == .qq { QQMusicAuth.shared.logout() } else { KugouMusicAuth.shared.logout() }
+            else if provider == .qq { QQMusicAuth.shared.logout() }
+            else if provider == .bodian { BodianPluginAPI.shared.logout() }
+            else { KugouMusicAuth.shared.logout() }
             MusicProviderContext.shared.activate(provider)
             await changeProvider(provider)
             return
@@ -343,10 +348,10 @@ final class AccountStore: ObservableObject {
     }
 
     private func platformProfile() -> UserProfile? {
-        let userID = provider == .qishui ? QishuiMusicAPI.shared.userID : provider == .qq ? QQMusicAuth.shared.uin : KugouMusicAuth.shared.userId
-        let nickname = provider == .qishui ? QishuiMusicAPI.shared.nickname : provider == .qq ? QQMusicAuth.shared.nickname : KugouMusicAuth.shared.nickname
+        let userID = provider == .bodian ? BodianPluginAPI.shared.userID : provider == .qishui ? QishuiMusicAPI.shared.userID : provider == .qq ? QQMusicAuth.shared.uin : KugouMusicAuth.shared.userId
+        let nickname = provider == .bodian ? BodianPluginAPI.shared.nickname : provider == .qishui ? QishuiMusicAPI.shared.nickname : provider == .qq ? QQMusicAuth.shared.nickname : KugouMusicAuth.shared.nickname
         let vip = provider == .kugou ? KugouMusicAuth.shared.vipType : 0
-        let avatar = provider == .qishui ? QishuiMusicAPI.shared.credentials["avatar"] : provider == .kugou ? KugouMusicAuth.shared.avatarURL?.absoluteString : QQMusicAuth.shared.exportedCredentials["logo"]
+        let avatar = provider == .bodian ? BodianPluginAPI.shared.avatarURL : provider == .qishui ? QishuiMusicAPI.shared.credentials["avatar"] : provider == .kugou ? KugouMusicAuth.shared.avatarURL?.absoluteString : QQMusicAuth.shared.exportedCredentials["logo"]
         let id = PlatformMusicAPI.identifier(provider: provider, kind: "account", value: userID)
         var object: [String: Any] = ["userId": id, "nickname": nickname.isEmpty ? "\(provider.name)用户 \(userID)" : nickname, "vipType": vip]
         object["avatarUrl"] = avatar

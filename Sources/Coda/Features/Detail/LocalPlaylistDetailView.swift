@@ -153,6 +153,7 @@ struct LocalPlaylistDetailView: View {
             case .qq: shortName = "QQ"
             case .kugou: shortName = "酷狗"
             case .qishui: shortName = "汽水"
+            case .bodian: shortName = "波点"
             }
             parts.append("\(shortName) \(count) 首")
         }
@@ -169,6 +170,7 @@ struct LocalPlaylistDetailView: View {
         case .qq: return "QQ"
         case .kugou: return "酷狗"
         case .qishui: return "汽水"
+        case .bodian: return "波点"
         case nil: return nil
         }
     }

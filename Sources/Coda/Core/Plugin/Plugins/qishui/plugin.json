@@ -1,0 +1,71 @@
+{
+  "coda": 1,
+  "id": "qishui",
+  "name": {
+    "zh-Hans": "汽水音乐",
+    "en": "Qishui Music"
+  },
+  "version": "1.0.0",
+  "author": "coda-plugins",
+  "description": {
+    "zh-Hans": "接入汽水音乐，支持扫码登录、曲库与歌单管理、搜索、首页推荐、电台、排行榜与发现浏览。按登录账号权限支持标准至 Hi-Res 及全景声播放，并提供逐字歌词与评论。协议参考 guowenye/qishui-api（MIT）、libresoda（AGPL-3.0）与 SodaM 的公开签名服务。",
+    "en": "Connect Qishui Music with QR sign-in, library and playlist management, search, Home, radios, charts, explore, word-timed lyrics, and comments. Playback supports Standard through Hi-Res and Spatial tiers according to your account entitlements. Protocol references: guowenye/qishui-api (MIT), libresoda (AGPL-3.0), and SodaM's public signer."
+  },
+  "main": "index.js",
+  "host": ">=0.1.0",
+  "permissions": [
+    "net",
+    "storage",
+    "secrets"
+  ],
+  "hosts": [
+    "api.qishui.com",
+    "beta-luna.douyin.com",
+    "vod-luna.douyin.com",
+    "103.236.75.83"
+  ],
+  "sources": [
+    {
+      "id": "qishui",
+      "name": {
+        "zh-Hans": "汽水音乐",
+        "en": "Qishui Music"
+      },
+      "shortName": {
+        "zh-Hans": "汽水",
+        "en": "Qishui"
+      },
+      "mark": {
+        "palette": [
+          "#18A83A",
+          "#9AD03A",
+          "#0B2A1C",
+          "#22B3A0"
+        ]
+      },
+      "requires": [
+        "search@1",
+        "songs@1",
+        "playback.audio@1",
+        "reports@1",
+        "lyrics@1",
+        "auth@1",
+        "library@1",
+        "catalog@1",
+        "recommendations@1",
+        "explore@1",
+        "mutations@1",
+        "coda.home@1",
+        "coda.charts@1",
+        "coda.comments@1"
+      ]
+    }
+  ],
+  "legacy": {
+    "qishui": {
+      "keychain": [
+        "qishui.session.v1"
+      ]
+    }
+  }
+}

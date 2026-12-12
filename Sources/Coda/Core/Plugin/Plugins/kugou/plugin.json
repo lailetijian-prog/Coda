@@ -1,0 +1,78 @@
+{
+  "coda": 1,
+  "id": "kugou",
+  "name": {
+    "zh-Hans": "酷狗音乐",
+    "en": "KuGou Music"
+  },
+  "version": "1.0.0",
+  "author": "coda-plugins",
+  "description": {
+    "zh-Hans": "接入酷狗音乐，支持扫码登录、曲库与歌单管理、搜索、首页推荐、每日推荐、私人漫游、排行榜、歌单广场、新碟与热门歌手。按登录账号权限支持标准至 Hi-Res、蝰蛇全景声及蝰蛇母带播放，并提供歌词、评论、播放历史与听歌排行、云盘管理及播放记录上报。",
+    "en": "Connect KuGou Music with QR sign-in, library and playlist management, search, Home, Daily Picks, Personal FM, charts, browse, lyrics, comments, play history, listening rankings, cloud drive, and play reporting. Playback supports Standard through Hi-Res, Viper Atmos, and Viper Master tiers according to your account entitlements."
+  },
+  "main": "index.js",
+  "host": ">=0.1.0",
+  "permissions": [
+    "net",
+    "storage",
+    "secrets",
+    "files.pick"
+  ],
+  "hosts": [
+    "*.kugou.com",
+    "*.kgimg.com",
+    "*.kugou.net"
+  ],
+  "secrets": [
+    "session",
+    "device"
+  ],
+  "sources": [
+    {
+      "id": "kugou",
+      "name": {
+        "zh-Hans": "酷狗音乐",
+        "en": "KuGou Music"
+      },
+      "shortName": {
+        "zh-Hans": "酷狗",
+        "en": "KuGou"
+      },
+      "mark": {
+        "palette": [
+          "#0062FF",
+          "#5FB2FF",
+          "#0040C2",
+          "#8FB4FF"
+        ]
+      },
+      "requires": [
+        "search@1",
+        "songs@1",
+        "playback.audio@1",
+        "reports@1",
+        "lyrics@1",
+        "auth@1",
+        "library@1",
+        "catalog@1",
+        "recommendations@1",
+        "explore@1",
+        "mutations@1",
+        "coda.home@1",
+        "coda.charts@1",
+        "coda.browse@1",
+        "coda.comments@1",
+        "coda.cloud@1",
+        "coda.stats@1"
+      ]
+    }
+  ],
+  "legacy": {
+    "kugou": {
+      "keychain": [
+        "beans.kugou.auth.v2"
+      ]
+    }
+  }
+}

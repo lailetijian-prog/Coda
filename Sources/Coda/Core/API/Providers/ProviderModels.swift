@@ -37,6 +37,7 @@ enum ProviderSongSource: String, Codable, Sendable {
     case qq
     case kugou
     case qishui
+    case bodian
 
     /// 兼容旧版本地收藏：未知或已下线来源统一回退为网易云
     init(from decoder: Decoder) throws {
@@ -77,6 +78,8 @@ struct ProviderSong: Identifiable, Hashable, Codable, Sendable {
     let kugouAlbumId: String?
     let kugouQualityHashes: [String: String]?
     let qishui: QishuiTrackReference?
+    var bodianID: String? = nil
+    var bodianFreeSign: String? = nil
     let kugouCloud: KugouCloudReference?
     /// 付费/VIP 标记（网易云：0 免费、1 VIP、4 付费单曲；QQ：0 免费、非 0 付费）
     let fee: Int
@@ -86,12 +89,13 @@ struct ProviderSong: Identifiable, Hashable, Codable, Sendable {
         switch source {
         case .qq: return "qq-\(qqMid ?? String(id))"
         case .qishui: return "qishui-\(qishui?.trackID ?? String(id))"
+        case .bodian: return "bodian-\(bodianID ?? String(id))"
         case .kugou: return "kugou-\(id)"
         case .netease: return "netease-\(id)"
         }
     }
 
-    init(id: Int, name: String, artists: String, album: String, coverURL: URL?, duration: TimeInterval, source: ProviderSongSource = .netease, qqMid: String? = nil, qqMediaMid: String? = nil, qqAlbumMID: String? = nil, qqArtistReferences: [ProviderArtist]? = nil, kugouHash: String? = nil, kugouAlbumAudioId: String? = nil, kugouMixSongID: String? = nil, kugouAlbumId: String? = nil, kugouQualityHashes: [String: String]? = nil, kugouCloud: KugouCloudReference? = nil, qishui: QishuiTrackReference? = nil, fee: Int = 0) {
+    init(id: Int, name: String, artists: String, album: String, coverURL: URL?, duration: TimeInterval, source: ProviderSongSource = .netease, qqMid: String? = nil, qqMediaMid: String? = nil, qqAlbumMID: String? = nil, qqArtistReferences: [ProviderArtist]? = nil, kugouHash: String? = nil, kugouAlbumAudioId: String? = nil, kugouMixSongID: String? = nil, kugouAlbumId: String? = nil, kugouQualityHashes: [String: String]? = nil, kugouCloud: KugouCloudReference? = nil, qishui: QishuiTrackReference? = nil, bodianID: String? = nil, bodianFreeSign: String? = nil, fee: Int = 0) {
         self.id = id
         self.name = name
         self.artists = artists
@@ -109,6 +113,8 @@ struct ProviderSong: Identifiable, Hashable, Codable, Sendable {
         self.kugouAlbumId = kugouAlbumId
         self.kugouQualityHashes = kugouQualityHashes
         self.qishui = qishui
+        self.bodianID = bodianID
+        self.bodianFreeSign = bodianFreeSign
         self.kugouCloud = kugouCloud
         self.fee = fee
     }
@@ -231,6 +237,8 @@ struct ProviderPlaylist: Identifiable, Hashable, Codable, Sendable {
     var kugouTags: String? = nil
     var kugouSort: Int? = nil
     var ownerID: String? = nil
+    var bodianSource: Int? = nil
+    var bodianLiked: Bool? = nil
     var isOwned: Bool? = nil
     var isSubscribed: Bool? = nil
     let id: Int

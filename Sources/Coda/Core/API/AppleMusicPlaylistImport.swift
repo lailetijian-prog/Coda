@@ -248,6 +248,9 @@ final class AppleMusicPlaylistImporter: ObservableObject {
             case .kugou:
                 let songs = try await UnblockSessionPool.shared.kugouAPI().searchSongs(keyword: query.keyword, limit: Self.searchLimit)
                 return try await matchProviderSongs(song, query: query, songs: songs)
+            case .bodian:
+                let songs = try await BodianPluginAPI.shared.searchSongs(keyword: query.keyword, limit: Self.searchLimit, offset: 0)
+                return try await matchProviderSongs(song, query: query, songs: songs)
             case .qishui:
                 guard let api = UnblockSessionPool.shared.qishuiAPI() else { return nil }
                 let page = try await api.search(keyword: query.keyword, type: .songs, limit: Self.searchLimit, offset: 0)

@@ -13,6 +13,7 @@ enum AudioSourceID: String, CaseIterable, Hashable, Sendable {
     case qq
     case kugou
     case qishui
+    case bodian
 
     init(platform: MusicProvider) {
         switch platform {
@@ -20,6 +21,7 @@ enum AudioSourceID: String, CaseIterable, Hashable, Sendable {
         case .qq: self = .qq
         case .kugou: self = .kugou
         case .qishui: self = .qishui
+        case .bodian: self = .bodian
         }
     }
 
@@ -30,6 +32,7 @@ enum AudioSourceID: String, CaseIterable, Hashable, Sendable {
         case .qq: return .qq
         case .kugou: return .kugou
         case .qishui: return .qishui
+        case .bodian: return .bodian
         }
     }
 

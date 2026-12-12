@@ -1,0 +1,79 @@
+{
+  "coda": 1,
+  "id": "qq",
+  "name": {
+    "zh-Hans": "QQ 音乐",
+    "en": "QQ Music"
+  },
+  "version": "1.0.0",
+  "author": "coda-plugins",
+  "description": {
+    "zh-Hans": "接入 QQ 音乐，支持 QQ 与微信扫码登录、曲库与歌单管理、搜索、首页推荐、每日 30 首、猜你喜欢、雷达电台、排行榜、歌单分类、新碟与歌手浏览。按登录账号权限支持标准至 Hi-Res、臻品音质、臻品全景声及臻品母带播放，并提供歌词与翻译、评论、听歌排行与微云音乐。",
+    "en": "Connect QQ Music with QQ & WeChat QR sign-in, library and playlist management, search, Home, Daily 30, Radar FM, charts, browse, lyrics with translations, comments, listening rankings, and Weiyun cloud. Playback supports Standard through Hi-Res, Master, and Atmos tiers according to your account entitlements."
+  },
+  "main": "index.js",
+  "host": ">=0.1.0",
+  "permissions": [
+    "net",
+    "storage",
+    "secrets",
+    "ui.web"
+  ],
+  "hosts": [
+    "*.qq.com",
+    "*.gtimg.cn",
+    "api.tencentmusic.com",
+    "*.qlogo.cn"
+  ],
+  "secrets": [
+    "session",
+    "device"
+  ],
+  "sources": [
+    {
+      "id": "qq",
+      "name": {
+        "zh-Hans": "QQ 音乐",
+        "en": "QQ Music"
+      },
+      "shortName": {
+        "zh-Hans": "QQ音乐",
+        "en": "QQ Music"
+      },
+      "mark": {
+        "palette": [
+          "#12B86E",
+          "#F5CC1B",
+          "#0B8F72",
+          "#8ED65A"
+        ]
+      },
+      "requires": [
+        "search@1",
+        "songs@1",
+        "playback.audio@1",
+        "lyrics@1",
+        "auth@1",
+        "library@1",
+        "catalog@1",
+        "recommendations@1",
+        "explore@1",
+        "mutations@1",
+        "coda.home@1",
+        "coda.charts@1",
+        "coda.browse@1",
+        "coda.comments@1",
+        "coda.cloud@1",
+        "coda.stats@1"
+      ]
+    }
+  ],
+  "legacy": {
+    "qq": {
+      "keychain": [
+        "beans.qqmusic.cookie.v1",
+        "beans.qqmusic.nickname.v1"
+      ]
+    }
+  }
+}

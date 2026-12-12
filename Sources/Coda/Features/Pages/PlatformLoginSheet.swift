@@ -21,6 +21,7 @@ struct PlatformLoginSheet: View {
     /// The QR session being polled, kept so polling can resume with the same
     /// code instead of showing a dead screen or a fresh code.
     @State private var kugouKey = ""
+    @State private var bodianKey = ""
     @State private var qishuiToken = ""
     /// Consecutive poll failures tolerated before giving up (about 18 seconds).
     private static let maxConsecutivePollErrors = 6
@@ -46,7 +47,7 @@ struct PlatformLoginSheet: View {
                 .disabled(isSaving)
                 .onChange(of: qqChannel) { _ in startLogin() }
             }
-            Text(provider == .qishui ? "请使用已登录的汽水音乐 App 扫码并确认登录" : provider == .qq ? "请使用\(qqChannel.name)扫描二维码并确认登录" : "请使用酷狗音乐扫描二维码并确认登录")
+            Text(provider == .bodian ? "请使用波点音乐 App 扫码并确认登录" : provider == .qishui ? "请使用已登录的汽水音乐 App 扫码并确认登录" : provider == .qq ? "请使用\(qqChannel.name)扫描二维码并确认登录" : "请使用酷狗音乐扫描二维码并确认登录")
                 .font(Theme.Typography.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
             LoginQRCodeFrame(image: image) { EmptyView() }
             Text(status).font(Theme.Typography.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
@@ -69,7 +70,7 @@ struct PlatformLoginSheet: View {
         .onChange(of: scenePhase) { _ in
             guard scenePhase == .active, !isSaving, image != nil,
                   loginTask == nil || loginTask?.isCancelled == true else { return }
-            if provider == .qishui || provider == .kugou || (provider == .qq && qqChannel == .qq) {
+            if provider == .qishui || provider == .kugou || provider == .bodian || (provider == .qq && qqChannel == .qq) {
                 loginTask = Task { await pollLoop() }
             } else {
                 startLogin()
@@ -86,6 +87,7 @@ struct PlatformLoginSheet: View {
     private func startLogin() {
         loginTask?.cancel()
         kugouKey = ""
+        bodianKey = ""
         qishuiToken = ""
         loginTask = Task { await runLogin() }
     }
@@ -116,7 +118,12 @@ struct PlatformLoginSheet: View {
                 await finish(credentials: result.credentials, nickname: result.nickname)
                 return
             }
-            if provider == .qq {
+            if provider == .bodian {
+                let qr = try await BodianPluginAPI.shared.qrCode()
+                try Task.checkCancellation()
+                bodianKey = qr.key
+                image = Self.qrImage(qr.url)
+            } else if provider == .qq {
                 let data = try await qqAuth.fetchQRCode()
                 try Task.checkCancellation()
                 image = PlatformImage(data: data)
@@ -184,6 +191,14 @@ struct PlatformLoginSheet: View {
             case .expired: return .expired
             case .error(let message): return .failed(message)
             case .success(let nickname): return .success(qqAuth.exportedCredentials, nickname)
+            }
+        }
+        if provider == .bodian {
+            switch try await BodianPluginAPI.shared.pollQR(key: bodianKey) {
+            case .waiting: return .waiting("等待使用波点音乐扫码")
+            case .scanned: return .scanned("已扫码，请在波点音乐中确认")
+            case .expired: return .expired
+            case .confirmed(let credentials, let nickname): return .success(credentials, nickname)
             }
         }
         switch try await KugouMusicAPI.shared.pollQR(key: kugouKey) {
