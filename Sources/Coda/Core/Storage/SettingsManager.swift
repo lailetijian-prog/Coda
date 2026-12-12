@@ -125,7 +125,7 @@ final class SettingsManager: ObservableObject {
     }
 
     var preferredPlaybackQuality: AudioQuality {
-        alwaysHighestAudioQuality ? .jymaster : audioQuality
+        .jymaster // 始终最高音质
     }
 
     static let audioCacheSizeRangeMB = 100...10_000
