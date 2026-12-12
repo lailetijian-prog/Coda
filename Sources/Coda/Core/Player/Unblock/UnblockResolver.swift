@@ -26,7 +26,7 @@ enum UnblockResolver {
 
     private static let log = Logger(subsystem: "wow.caicai.coda", category: "audio-source")
     private static let parallelSources: [any UnblockSource] = [
-        LXCustomSource(), PyncmdUnblockSource(), LXMusicUnblockSource(), NeteaseUnblockSource(), QQUnblockSource(), KugouUnblockSource(),
+        LXCustomSource(id: .coconut), LXCustomSource(id: .dujia), LXCustomSource(id: .fish),
     ]
     private static let lastSource: any UnblockSource = QishuiUnblockSource()
 
@@ -64,8 +64,8 @@ enum UnblockResolver {
     /// than the script's own 10s budget so track changes do not stall, and
     /// no failure memory: the user asked for this source on every song, so
     /// a transient miss must not sideline it for ten minutes.
-    static func resolveCoconut(_ track: Track, quality: AudioQuality) async -> ResolvedAudioSource? {
-        let source = LXCustomSource()
+    static func resolveCustom(_ id: AudioSourceID, _ track: Track, quality: AudioQuality) async -> ResolvedAudioSource? {
+        let source = LXCustomSource(id: id)
         guard let stream = await attempt(source, query: UnblockQuery(track: track),
                                          quality: quality, timeout: 7,
                                          rememberMiss: false)

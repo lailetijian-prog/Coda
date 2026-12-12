@@ -1277,9 +1277,13 @@ final class PlayerService: ObservableObject {
         // above still win). A miss, timeout or dead stream falls through
         // to the platform flow below; attemptedUnblockSources keeps the
         // failure retry and the unblock race from trying it twice.
-        if !attemptedUnblockSources.contains(.coconut),
-           await resolveAndLoadCoconut(track, generation: generation, resumeAt: resumeAt) { return }
+        if await resolveAndLoadCoconut(track, generation: generation, resumeAt: resumeAt) { return }
         guard generation == resolveGeneration else { return }
+        // Only the user's custom sources: no official platform fallback.
+        if cacheEnabled, await loadFallbackCache(for: track, generation: generation, resumeAt: resumeAt) { return }
+        guard generation == resolveGeneration else { return }
+        handleUnplayable(track, reason: nil)
+        return
 
         var data: SongURLData?
         var qishuiRefusal: Error?
@@ -1367,11 +1371,15 @@ final class PlayerService: ObservableObject {
         resumeAt: TimeInterval = 0
     ) async -> Bool {
         guard generation == resolveGeneration else { return false }
-        attemptedUnblockSources.insert(.coconut)
-
-        guard let coconut = await UnblockResolver.resolveCoconut(
-            track, quality: SettingsManager.shared.preferredPlaybackQuality)
-        else { return false }
+        var coconut: ResolvedAudioSource?
+        for id in [AudioSourceID.coconut, .dujia, .fish] where !attemptedUnblockSources.contains(id) {
+            attemptedUnblockSources.insert(id)
+            coconut = await UnblockResolver.resolveCustom(
+                id, track, quality: SettingsManager.shared.preferredPlaybackQuality)
+            if coconut != nil { break }
+            guard generation == resolveGeneration else { return false }
+        }
+        guard let coconut else { return false }
         guard generation == resolveGeneration else { return false }
 
         currentUnblockSourceID = coconut.id
@@ -1676,9 +1684,9 @@ final class PlayerService: ObservableObject {
         // sources keep the old no-retry behavior.
         guard generation == resolveGeneration,
               currentTrack?.id == track.id,
-              currentUnblockSourceID == nil || currentUnblockSourceID == .coconut
+              currentUnblockSourceID == nil || [.coconut, .dujia, .fish].contains(currentUnblockSourceID!)
         else { return }
-        if currentUnblockSourceID == .coconut {
+        if let current = currentUnblockSourceID, [.coconut, .dujia, .fish].contains(current) {
             currentUnblockSourceID = nil
             unblockSource = nil
         }

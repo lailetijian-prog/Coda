@@ -11,9 +11,15 @@ import os.log
 /// `currentScriptInfo.rawScript`, `env`, `version`, plus `console.*` and
 /// `setTimeout`/`clearTimeout`.
 struct LXCustomSource: UnblockSource {
-    let id = AudioSourceID.coconut
+    let id: AudioSourceID
+    let engine: LXScriptEngine
 
-    func isAvailable() async -> Bool { LXScriptEngine.shared.isReady }
+    init(id: AudioSourceID = .coconut) {
+        self.id = id
+        self.engine = LXScriptEngine.engine(for: id)
+    }
+
+    func isAvailable() async -> Bool { engine.isReady }
     func isSignedIn() async -> Bool { false }
 
     static func lxQuality(for quality: AudioQuality) -> String {
@@ -28,7 +34,7 @@ struct LXCustomSource: UnblockSource {
 
     func resolve(_ query: UnblockQuery, quality: AudioQuality) async throws -> UnblockStream? {
         guard let (source, musicInfo) = await Self.request(for: query) else { return nil }
-        guard let address = await LXScriptEngine.shared.musicURL(
+        guard let address = await engine.musicURL(
             source: source, musicInfo: musicInfo, type: Self.lxQuality(for: quality)),
               let url = URL(string: address), url.scheme == "http" || url.scheme == "https"
         else { return nil }
@@ -103,7 +109,21 @@ extension AudioQuality: Comparable {
 /// Owns the JSContext. Every JS touch happens on `queue`; URLSession and
 /// timer completions hop back onto it before calling into JS.
 final class LXScriptEngine: @unchecked Sendable {
-    static let shared = LXScriptEngine()
+    private static let engines: [AudioSourceID: LXScriptEngine] = [
+        .coconut: LXScriptEngine(name: "椰子音源", file: "coconut"),
+        .dujia: LXScriptEngine(name: "独家音源", file: "dujia"),
+        .fish: LXScriptEngine(name: "fish音源", file: "fish"),
+    ]
+    static func engine(for id: AudioSourceID) -> LXScriptEngine {
+        engines[id] ?? engines[.coconut]!
+    }
+
+    private let scriptName: String
+    private let scriptFile: String
+    init(name: String, file: String) {
+        scriptName = name
+        scriptFile = file
+    }
 
     private let queue = DispatchQueue(label: "wow.caicai.coda.lx-script")
     private let log = Logger(subsystem: "wow.caicai.coda", category: "lx-script")
@@ -169,8 +189,8 @@ final class LXScriptEngine: @unchecked Sendable {
     private func loadIfNeededLocked() {
         guard !loadAttempted else { return }
         loadAttempted = true
-        guard let script = Self.bundledScript() else {
-            log.error("coconut.js not found in bundle")
+        guard let script = bundledScript() else {
+            log.error("\(scriptFile).js not found in bundle")
             return
         }
         let context = JSContext()!
@@ -189,11 +209,11 @@ final class LXScriptEngine: @unchecked Sendable {
         }
     }
 
-    private static func bundledScript() -> String? {
+    private func bundledScript() -> String? {
         let bundle = Bundle.main.url(forResource: "Coda_CodaCore", withExtension: "bundle")
             .flatMap(Bundle.init(url:)) ?? .module
-        let url = bundle.url(forResource: "coconut", withExtension: "js", subdirectory: "LXScripts")
-            ?? bundle.url(forResource: "coconut", withExtension: "js")
+        let url = bundle.url(forResource: scriptFile, withExtension: "js", subdirectory: "LXScripts")
+            ?? bundle.url(forResource: scriptFile, withExtension: "js")
         return url.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
     }
 
@@ -208,8 +228,14 @@ final class LXScriptEngine: @unchecked Sendable {
                 Insecure.MD5.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
             } as @convention(block) (String) -> String, to: AnyObject.self),
             "aesEncryptHex": unsafeBitCast({ (data: String, mode: String, key: String, iv: String) -> String in
-                Self.aesEncryptHex(data: data, mode: mode, key: key, iv: iv) ?? ""
+                Self.aesCryptHex(dataHex: nil, dataText: data, mode: mode, key: key, iv: iv, encrypt: true) ?? ""
             } as @convention(block) (String, String, String, String) -> String, to: AnyObject.self),
+            "aesDecryptHex": unsafeBitCast({ (dataHex: String, mode: String, key: String, iv: String) -> String in
+                Self.aesCryptHex(dataHex: dataHex, dataText: nil, mode: mode, key: key, iv: iv, encrypt: false) ?? ""
+            } as @convention(block) (String, String, String, String) -> String, to: AnyObject.self),
+            "randomBytesHex": unsafeBitCast({ (count: Int) -> String in
+                (0..<max(0, count)).map { _ in String(format: "%02x", UInt8.random(in: 0...255)) }.joined()
+            } as @convention(block) (Int) -> String, to: AnyObject.self),
             "setTimeout": unsafeBitCast({ [weak self] (callback: JSValue, ms: Double) -> Int in
                 guard let self else { return 0 }
                 self.nextTimerID += 1
@@ -238,6 +264,7 @@ final class LXScriptEngine: @unchecked Sendable {
         ]
         context.setObject(native, forKeyedSubscript: "__lxNative" as NSString)
         context.setObject(script, forKeyedSubscript: "__lxRawScript" as NSString)
+        context.setObject(scriptName, forKeyedSubscript: "__lxScriptName" as NSString)
         context.evaluateScript(Self.bootstrap)
     }
 
@@ -349,11 +376,18 @@ final class LXScriptEngine: @unchecked Sendable {
               const ivText = !iv ? '' : (typeof iv === 'string' ? iv : buffer.bufToString(iv, 'utf8'))
               return hexToBytes(N.aesEncryptHex(text, String(mode), keyText, ivText))
             },
+            aesDecrypt: (data, mode, key, iv) => {
+              const hex = typeof data === 'string' ? buffer.bufToString(buffer.from(data), 'hex') : buffer.bufToString(data, 'hex')
+              const keyText = typeof key === 'string' ? key : buffer.bufToString(key, 'utf8')
+              const ivText = !iv ? '' : (typeof iv === 'string' ? iv : buffer.bufToString(iv, 'utf8'))
+              return hexToBytes(N.aesDecryptHex(hex, String(mode), keyText, ivText))
+            },
+            randomBytes: (size) => hexToBytes(N.randomBytesHex(size | 0)),
           },
         },
         env: 'ios',
         version: '2.9.0',
-        currentScriptInfo: { name: '椰子音源', rawScript: globalThis.__lxRawScript },
+        currentScriptInfo: { name: globalThis.__lxScriptName, rawScript: globalThis.__lxRawScript },
       }
     })()
     """
@@ -418,10 +452,23 @@ final class LXScriptEngine: @unchecked Sendable {
 
     /// AES (ECB/CBC, PKCS7) over UTF-8 text, hex out. Key length picks
     /// AES-128/192/256; an empty IV means ECB-style zero IV.
-    private static func aesEncryptHex(data: String, mode: String, key: String, iv: String) -> String? {
+    private static func aesCryptHex(dataHex: String?, dataText: String?, mode: String, key: String, iv: String, encrypt: Bool) -> String? {
         let keyBytes = [UInt8](key.utf8)
         guard [16, 24, 32].contains(keyBytes.count) else { return nil }
-        let dataBytes = [UInt8](data.utf8)
+        let dataBytes: [UInt8]
+        if let dataHex {
+            var bytes: [UInt8] = []
+            var index = dataHex.startIndex
+            while index < dataHex.endIndex {
+                let next = dataHex.index(index, offsetBy: 2, limitedBy: dataHex.endIndex) ?? dataHex.endIndex
+                guard let byte = UInt8(dataHex[index..<next], radix: 16) else { return nil }
+                bytes.append(byte)
+                index = next
+            }
+            dataBytes = bytes
+        } else {
+            dataBytes = [UInt8]((dataText ?? "").utf8)
+        }
         var ivBytes = [UInt8](iv.utf8)
         if ivBytes.count < 16 { ivBytes += [UInt8](repeating: 0, count: 16 - ivBytes.count) }
         let options = CCOptions(kCCOptionPKCS7Padding)
@@ -429,7 +476,7 @@ final class LXScriptEngine: @unchecked Sendable {
         var out = [UInt8](repeating: 0, count: dataBytes.count + kCCBlockSizeAES128)
         var moved = 0
         let status = CCCrypt(
-            CCOperation(kCCEncrypt), CCAlgorithm(kCCAlgorithmAES), options,
+            CCOperation(encrypt ? kCCEncrypt : kCCDecrypt), CCAlgorithm(kCCAlgorithmAES), options,
             keyBytes, keyBytes.count, ivBytes,
             dataBytes, dataBytes.count,
             &out, out.count, &moved)

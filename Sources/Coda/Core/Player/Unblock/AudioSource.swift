@@ -5,6 +5,8 @@ import Foundation
 /// other than the track's own.
 enum AudioSourceID: String, CaseIterable, Hashable, Sendable {
     case coconut
+    case dujia
+    case fish
     case pyncmd
     case lxMusic = "lxmusic"
     case netease
@@ -23,7 +25,7 @@ enum AudioSourceID: String, CaseIterable, Hashable, Sendable {
 
     var platform: MusicProvider? {
         switch self {
-        case .coconut, .pyncmd, .lxMusic: return nil
+        case .coconut, .dujia, .fish, .pyncmd, .lxMusic: return nil
         case .netease: return .netease
         case .qq: return .qq
         case .kugou: return .kugou
@@ -34,6 +36,8 @@ enum AudioSourceID: String, CaseIterable, Hashable, Sendable {
     var displayName: String {
         switch self {
         case .coconut: return "椰子音源"
+        case .dujia: return "独家音源"
+        case .fish: return "fish音源"
         case .pyncmd: return "pyncmd"
         case .lxMusic: return "洛雪音源"
         default: return platform?.name ?? rawValue
