@@ -1273,6 +1273,14 @@ final class PlayerService: ObservableObject {
             return
         }
 
+        // Coconut first for every song (local files, downloads and cache
+        // above still win). A miss, timeout or dead stream falls through
+        // to the platform flow below; attemptedUnblockSources keeps the
+        // failure retry and the unblock race from trying it twice.
+        if !attemptedUnblockSources.contains(.coconut),
+           await resolveAndLoadCoconut(track, generation: generation, resumeAt: resumeAt) { return }
+        guard generation == resolveGeneration else { return }
+
         var data: SongURLData?
         var qishuiRefusal: Error?
         do {
@@ -1348,6 +1356,44 @@ final class PlayerService: ObservableObject {
             ToastCenter.shared.show(String(localized: "VIP 歌曲，当前为试听片段"))
         }
         _ = await loadResolvedURL(track, url: url, durationMS: data?.time, generation: generation, resumeAt: resumeAt)
+    }
+
+    /// Coconut (LX custom source) at the highest tier, before the track's
+    /// own platform. Returns false on any miss so the caller continues
+    /// with the original platform flow.
+    private func resolveAndLoadCoconut(
+        _ track: Track,
+        generation: Int,
+        resumeAt: TimeInterval = 0
+    ) async -> Bool {
+        guard generation == resolveGeneration else { return false }
+        attemptedUnblockSources.insert(.coconut)
+
+        guard let coconut = await UnblockResolver.resolveCoconut(
+            track, quality: SettingsManager.shared.preferredPlaybackQuality)
+        else { return false }
+        guard generation == resolveGeneration else { return false }
+
+        currentUnblockSourceID = coconut.id
+        unblockSource = coconut.displayName
+        externalQualityTitle = coconut.title
+        externalBitrate = coconut.bitrate
+        reportingBitrate = coconut.bitrate.map { $0 / 1000 }
+        servedQishuiQualityOption = nil
+        servedQuality = coconut.quality?.rawValue
+        isTrial = false
+
+        let loadResult = await loadResolvedURL(
+            track,
+            url: coconut.url,
+            durationMS: nil,
+            generation: generation,
+            resumeAt: resumeAt
+        )
+        guard case .loaded = loadResult else { return false }
+
+        ToastCenter.shared.show(String(localized: "已使用 \(coconut.displayName) 音源"))
+        return true
     }
 
     private func resolveAndLoadUnblocked(
@@ -1625,10 +1671,17 @@ final class PlayerService: ObservableObject {
         durationMS: Int?,
         error: Error?
     ) {
+        // A dead coconut stream falls back like a platform stream (the
+        // retry skips coconut via attemptedUnblockSources); other unblock
+        // sources keep the old no-retry behavior.
         guard generation == resolveGeneration,
               currentTrack?.id == track.id,
-              currentUnblockSourceID == nil
+              currentUnblockSourceID == nil || currentUnblockSourceID == .coconut
         else { return }
+        if currentUnblockSourceID == .coconut {
+            currentUnblockSourceID = nil
+            unblockSource = nil
+        }
 
         clearEngine()
         releaseCurrentPlaybackResources()

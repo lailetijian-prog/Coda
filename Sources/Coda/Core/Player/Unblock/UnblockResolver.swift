@@ -60,6 +60,20 @@ enum UnblockResolver {
                           attemptedSources: attempted)
     }
 
+    /// Coconut only, for the iOS coconut-first playback path. Shorter cap
+    /// than the script's own 10s budget so track changes do not stall, and
+    /// no failure memory: the user asked for this source on every song, so
+    /// a transient miss must not sideline it for ten minutes.
+    static func resolveCoconut(_ track: Track, quality: AudioQuality) async -> ResolvedAudioSource? {
+        let source = LXCustomSource()
+        guard let stream = await attempt(source, query: UnblockQuery(track: track),
+                                         quality: quality, timeout: 7,
+                                         rememberMiss: false)
+        else { return nil }
+        return ResolvedAudioSource(id: source.id, url: stream.url, quality: stream.quality,
+                                   bitrate: stream.bitrate, title: stream.title)
+    }
+
     /// The tiers the source serving a gray track offers, for the quality menu.
     static func qualityOptions(for track: Track, source id: AudioSourceID) async -> [AudioQualityOption] {
         guard let source = (parallelSources + [lastSource]).first(where: { $0.id == id }) else { return [] }
@@ -127,12 +141,13 @@ enum UnblockResolver {
         _ source: any UnblockSource,
         query: UnblockQuery,
         quality: AudioQuality,
-        timeout: TimeInterval
+        timeout: TimeInterval,
+        rememberMiss: Bool = true
     ) async -> UnblockStream? {
-        if await UnblockFailureMemory.shared.remembersMiss(source.id, query) { return nil }
+        if rememberMiss, await UnblockFailureMemory.shared.remembersMiss(source.id, query) { return nil }
         do {
             let stream = try await withTimeout(timeout) { try await source.resolve(query, quality: quality) }
-            if stream == nil, !Task.isCancelled {
+            if rememberMiss, stream == nil, !Task.isCancelled {
                 await UnblockFailureMemory.shared.rememberMiss(source.id, query)
             }
             return stream
