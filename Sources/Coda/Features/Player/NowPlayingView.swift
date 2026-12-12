@@ -355,7 +355,7 @@ struct NowPlayingView: View {
     }
 
     private var portraitShowsArtwork: Bool {
-        !showsSingleColumnLyrics && iPadPanel == .lyrics && playlistTrack == nil
+        iPadPanel == .lyrics && playlistTrack == nil
     }
 
     /// The playback controls float over the lyrics and fade out after 3s of
@@ -404,7 +404,7 @@ struct NowPlayingView: View {
         // The header and panels share the progress bar's width, as on Mac.
         let contentWidth = portraitControlsWidth(availableWidth: width)
         let showsFullControls = iPadPanel == .lyrics && playlistTrack == nil
-        let showsArtwork = !showsSingleColumnLyrics && showsFullControls
+        let showsArtwork = showsFullControls
         let lyricsVisible = !showsArtwork && portraitLyricsEntrancePresented
         let trackID = player.currentTrack?.id
         let lyricsPrepared = player.lyrics?.isEmpty != false || portraitPreparedLyricsTrackID == trackID
@@ -551,23 +551,11 @@ struct NowPlayingView: View {
             // lyrics are loading or present; songs without lyrics keep the
             // full-size cover.
             let showsTwoLineLyrics = player.lyrics == nil || player.lyrics?.isEmpty == false
-            // Lyrics overlay the artwork's bottom edge, so the cover can
-            // take every point the controls and metadata leave behind.
+            let lyricsHeight: CGFloat = showsTwoLineLyrics ? 76 : 0
             let coverSize = max(0, min(width,
-                available.size.height - controlsHeight - iPadMetadataHeight - 32))
+                available.size.height - controlsHeight - iPadMetadataHeight - 32 - lyricsHeight))
             VStack(spacing: 0) {
                 portraitArtworkLink(size: coverSize, expanded: true)
-                    .overlay(alignment: .center) {
-                        if showsTwoLineLyrics && !measuresArtwork {
-                            PortraitTwoLineLyrics()
-                                .frame(width: coverSize)
-                                .padding(.horizontal, 20)
-                                .padding(.vertical, 24)
-                                .frame(width: coverSize, height: coverSize)
-                                .background(Color.black.opacity(0.35))
-                                .allowsHitTesting(false)
-                        }
-                    }
                     .background {
                         if measuresArtwork {
                             GeometryReader { geometry in
@@ -577,6 +565,11 @@ struct NowPlayingView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if showsTwoLineLyrics {
+                    PortraitTwoLineLyrics()
+                        .frame(width: controlsWidth, height: 64)
+                        .padding(.top, 12)
+                }
                 NowPlayingTrackInfoRow(
                     onOpenDestination: openTrackDestination,
                     largeMetadata: true,
@@ -1328,33 +1321,30 @@ private struct PortraitTwoLineLyrics: View {
 
     var body: some View {
         let lines = player.lyrics?.lines ?? []
-        let index = cursor.activeIndex ?? -1
-        let visible = (index - 2)...(index + 2)
-        VStack(spacing: 14) {
-            ForEach(Array(visible), id: \.self) { i in
-                if lines.indices.contains(i) {
-                    VStack(spacing: 4) {
-                        Text(lines[i].text.isEmpty ? "♪" : lines[i].text)
-                            .font(i == index ? .title.weight(.bold) : .title3)
-                            .foregroundStyle(.white.opacity(i == index ? 1 : i < index ? 0.4 : 0.55))
-                        if let translation = lines[i].translation, !translation.isEmpty {
-                            Text(translation)
-                                .font(i == index ? .body : .subheadline)
-                                .foregroundStyle(.white.opacity(i == index ? 0.75 : 0.4))
-                        }
-                    }
-                    .id(lines[i].id)
-                }
-            }
-            if lines.isEmpty {
-                Text("♪").font(.title.weight(.bold)).foregroundStyle(.white)
-            }
+        let index = cursor.activeIndex
+        let current = index.flatMap { lines.indices.contains($0) ? lines[$0] : nil }
+        let nextIndex = (index ?? -1) + 1
+        let next = lines.indices.contains(nextIndex) ? lines[nextIndex] : nil
+        VStack(spacing: 6) {
+            Text(displayText(current))
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.white)
+                .id(current?.id)
+            Text(displayText(next))
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.55))
+                .id(next?.id)
         }
-        .lineLimit(2)
+        .lineLimit(1)
+        .truncationMode(.tail)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .shadow(color: .black.opacity(0.5), radius: 6, y: 2)
         .animation(.easeInOut(duration: 0.25), value: index)
+    }
+
+    private func displayText(_ line: LyricLine?) -> String {
+        guard let line, !line.text.isEmpty else { return "♪" }
+        return line.text
     }
 }
 #endif
