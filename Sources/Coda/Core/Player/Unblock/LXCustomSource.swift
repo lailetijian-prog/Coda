@@ -33,15 +33,40 @@ struct LXCustomSource: UnblockSource {
     }
 
     func resolve(_ query: UnblockQuery, quality: AudioQuality) async throws -> UnblockStream? {
-        guard let (source, musicInfo) = await Self.request(for: query) else { return nil }
-        guard let address = await engine.musicURL(
-            source: source, musicInfo: musicInfo, type: Self.lxQuality(for: quality)),
-              let url = URL(string: address), url.scheme == "http" || url.scheme == "https"
-        else { return nil }
-        let served: AudioQuality = url.pathExtension.lowercased() == "flac"
-            ? max(quality, .lossless) : min(quality, .exhigh)
-        return UnblockStream(url: url, quality: served,
-                             title: AudioQualityOption.unifiedTitle(quality: served))
+        var attempts: [(String, [String: Any])] = []
+        if let primary = await Self.request(for: query) { attempts.append(primary) }
+        // Cross-platform fallbacks: NetEase ID lookup, then Migu name search.
+        if attempts.first?.0 != "wy",
+           let songID = (try? await NeteaseSongLookup.shared.songID(for: query)) ?? nil {
+            var info = attempts.first?.1 ?? ["name": query.title,
+                "singer": query.artists.joined(separator: "、"), "albumName": query.album]
+            info["songmid"] = String(songID); info["id"] = String(songID); info["source"] = "wy"
+            attempts.append(("wy", info))
+        }
+        if attempts.first?.0 != "mg" {
+            var info = attempts.first?.1 ?? ["name": query.title,
+                "singer": query.artists.joined(separator: "、"), "albumName": query.album]
+            info["source"] = "mg"
+            attempts.append(("mg", info))
+        }
+        // Highest first, stepping down when a tier is unavailable (VIP songs
+        // often have no master/flac24bit in these sources).
+        let ladder = ["master", "flac24bit", "flac", "320k", "128k"]
+        let start = ladder.firstIndex(of: Self.lxQuality(for: quality)) ?? 0
+        for (source, musicInfo) in attempts {
+            for type in ladder[start...] {
+                guard let address = await engine.musicURL(
+                    source: source, musicInfo: musicInfo, type: type),
+                      let url = URL(string: address),
+                      url.scheme == "http" || url.scheme == "https"
+                else { continue }
+                let served: AudioQuality = url.pathExtension.lowercased() == "flac"
+                    ? max(quality, .lossless) : min(quality, .exhigh)
+                return UnblockStream(url: url, quality: served,
+                                     title: AudioQualityOption.unifiedTitle(quality: served))
+            }
+        }
+        return nil
     }
 
     func qualityOptions(_ query: UnblockQuery) async throws -> [AudioQualityOption] {
