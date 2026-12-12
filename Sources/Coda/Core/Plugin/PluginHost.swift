@@ -360,7 +360,7 @@ final class PluginHost: @unchecked Sendable {
                                 keyBytes.baseAddress, key.count,
                                 mode.lowercased() == "ecb" ? nil : ivBytes.baseAddress,
                                 input.baseAddress, data.count,
-                                output.baseAddress, out.count, &moved)
+                                output.baseAddress, output.count, &moved)
                     }
                 }
             }
