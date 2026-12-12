@@ -669,7 +669,8 @@ struct NowPlayingView: View {
     }
 
     private var usesPortraitLyricsInterface: Bool {
-        iPadPanel == .lyrics && playlistTrack == nil && player.lyrics?.isEmpty == false
+        // Artwork page is permanent: no immersive lyrics interface/auto-hide.
+        false
     }
 
     private func portraitControlsWidth(availableWidth: CGFloat) -> CGFloat {
@@ -786,8 +787,7 @@ struct NowPlayingView: View {
                         portraitControlsCollapsed = false
                     }
                     if allowsArtwork {
-                        showsSingleColumnLyrics = iPadPanel == .lyrics && playlistTrack == nil
-                            ? !showsSingleColumnLyrics : true
+                        showsSingleColumnLyrics = false
                     }
                     playlistTrack = nil
                     iPadPanel = .lyrics
