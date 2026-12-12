@@ -57,7 +57,7 @@ struct NowPlayingView: View {
     @ScaledMetric(relativeTo: .title3) private var iPadMetadataHeight: CGFloat = 56
     #if os(iOS)
     // Restore the last explicit lyric/artwork choice across presentations and launches.
-    @AppStorage("player.singleColumnLyricsVisible") private var showsSingleColumnLyrics = true
+    @AppStorage("player.singleColumnLyricsVisible") private var showsSingleColumnLyrics = false
     @State private var loadedArtwork = CachedImageState()
     @State private var loadedArtworkColors: ArtworkColors = .fallback
     @State private var portraitLyricsEntrancePresented = true
@@ -355,7 +355,7 @@ struct NowPlayingView: View {
     }
 
     private var portraitShowsArtwork: Bool {
-        iPadPanel == .lyrics && playlistTrack == nil
+        !showsSingleColumnLyrics && iPadPanel == .lyrics && playlistTrack == nil
     }
 
     /// The playback controls float over the lyrics and fade out after 3s of
@@ -404,7 +404,7 @@ struct NowPlayingView: View {
         // The header and panels share the progress bar's width, as on Mac.
         let contentWidth = portraitControlsWidth(availableWidth: width)
         let showsFullControls = iPadPanel == .lyrics && playlistTrack == nil
-        let showsArtwork = showsFullControls
+        let showsArtwork = !showsSingleColumnLyrics && showsFullControls
         let lyricsVisible = !showsArtwork && portraitLyricsEntrancePresented
         let trackID = player.currentTrack?.id
         let lyricsPrepared = player.lyrics?.isEmpty != false || portraitPreparedLyricsTrackID == trackID
@@ -787,7 +787,8 @@ struct NowPlayingView: View {
                         portraitControlsCollapsed = false
                     }
                     if allowsArtwork {
-                        showsSingleColumnLyrics = false
+                        showsSingleColumnLyrics = iPadPanel == .lyrics && playlistTrack == nil
+                            ? !showsSingleColumnLyrics : true
                     }
                     playlistTrack = nil
                     iPadPanel = .lyrics
