@@ -551,11 +551,27 @@ struct NowPlayingView: View {
             // lyrics are loading or present; songs without lyrics keep the
             // full-size cover.
             let showsTwoLineLyrics = player.lyrics == nil || player.lyrics?.isEmpty == false
-            let lyricsHeight: CGFloat = showsTwoLineLyrics ? 76 : 0
+            // Lyrics overlay the artwork's bottom edge, so the cover can
+            // take every point the controls and metadata leave behind.
             let coverSize = max(0, min(width,
-                available.size.height - controlsHeight - iPadMetadataHeight - 32 - lyricsHeight))
+                available.size.height - controlsHeight - iPadMetadataHeight - 32))
             VStack(spacing: 0) {
                 portraitArtworkLink(size: coverSize, expanded: true)
+                    .overlay(alignment: .bottom) {
+                        if showsTwoLineLyrics && !measuresArtwork {
+                            PortraitTwoLineLyrics()
+                                .frame(width: coverSize)
+                                .padding(.horizontal, 16)
+                                .padding(.top, 48)
+                                .padding(.bottom, 18)
+                                .background(
+                                    LinearGradient(
+                                        colors: [.clear, .black.opacity(0.55)],
+                                        startPoint: .top, endPoint: .bottom)
+                                )
+                                .allowsHitTesting(false)
+                        }
+                    }
                     .background {
                         if measuresArtwork {
                             GeometryReader { geometry in
@@ -565,11 +581,6 @@ struct NowPlayingView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if showsTwoLineLyrics {
-                    PortraitTwoLineLyrics()
-                        .frame(width: controlsWidth, height: 64)
-                        .padding(.top, 12)
-                }
                 NowPlayingTrackInfoRow(
                     onOpenDestination: openTrackDestination,
                     largeMetadata: true,
@@ -1327,12 +1338,12 @@ private struct PortraitTwoLineLyrics: View {
         let next = lines.indices.contains(nextIndex) ? lines[nextIndex] : nil
         VStack(spacing: 6) {
             Text(displayText(current))
-                .font(.title3.weight(.semibold))
+                .font(.title2.weight(.semibold))
                 .foregroundStyle(.white)
                 .id(current?.id)
             Text(displayText(next))
-                .font(.subheadline)
-                .foregroundStyle(.white.opacity(0.55))
+                .font(.body)
+                .foregroundStyle(.white.opacity(0.6))
                 .id(next?.id)
         }
         .lineLimit(1)
