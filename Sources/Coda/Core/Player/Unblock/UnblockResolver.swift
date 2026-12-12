@@ -67,7 +67,7 @@ enum UnblockResolver {
     static func resolveCustom(_ id: AudioSourceID, _ track: Track, quality: AudioQuality) async -> ResolvedAudioSource? {
         let source = LXCustomSource(id: id)
         guard let stream = await attempt(source, query: UnblockQuery(track: track),
-                                         quality: quality, timeout: 7,
+                                         quality: quality, timeout: 25,
                                          rememberMiss: false)
         else { return nil }
         return ResolvedAudioSource(id: source.id, url: stream.url, quality: stream.quality,
