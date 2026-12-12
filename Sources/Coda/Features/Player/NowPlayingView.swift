@@ -557,18 +557,14 @@ struct NowPlayingView: View {
                 available.size.height - controlsHeight - iPadMetadataHeight - 32))
             VStack(spacing: 0) {
                 portraitArtworkLink(size: coverSize, expanded: true)
-                    .overlay(alignment: .bottom) {
+                    .overlay(alignment: .center) {
                         if showsTwoLineLyrics && !measuresArtwork {
                             PortraitTwoLineLyrics()
                                 .frame(width: coverSize)
-                                .padding(.horizontal, 16)
-                                .padding(.top, 48)
-                                .padding(.bottom, 18)
-                                .background(
-                                    LinearGradient(
-                                        colors: [.clear, .black.opacity(0.55)],
-                                        startPoint: .top, endPoint: .bottom)
-                                )
+                                .padding(.horizontal, 20)
+                                .padding(.vertical, 24)
+                                .frame(width: coverSize, height: coverSize)
+                                .background(Color.black.opacity(0.35))
                                 .allowsHitTesting(false)
                         }
                     }
@@ -1333,25 +1329,31 @@ private struct PortraitTwoLineLyrics: View {
     var body: some View {
         let lines = player.lyrics?.lines ?? []
         let index = cursor.activeIndex ?? -1
-        // As many lines as fit over the artwork: two sung, current, three upcoming.
-        let visible = (index - 2)...(index + 3)
-        VStack(spacing: 8) {
+        let visible = (index - 2)...(index + 2)
+        VStack(spacing: 14) {
             ForEach(Array(visible), id: \.self) { i in
                 if lines.indices.contains(i) {
-                    Text(lines[i].text.isEmpty ? "♪" : lines[i].text)
-                        .font(i == index ? .title2.weight(.semibold) : .body)
-                        .foregroundStyle(.white.opacity(i == index ? 1 : i < index ? 0.35 : 0.6))
-                        .id(lines[i].id)
+                    VStack(spacing: 4) {
+                        Text(lines[i].text.isEmpty ? "♪" : lines[i].text)
+                            .font(i == index ? .title.weight(.bold) : .title3)
+                            .foregroundStyle(.white.opacity(i == index ? 1 : i < index ? 0.4 : 0.55))
+                        if let translation = lines[i].translation, !translation.isEmpty {
+                            Text(translation)
+                                .font(i == index ? .body : .subheadline)
+                                .foregroundStyle(.white.opacity(i == index ? 0.75 : 0.4))
+                        }
+                    }
+                    .id(lines[i].id)
                 }
             }
             if lines.isEmpty {
-                Text("♪").font(.title2.weight(.semibold)).foregroundStyle(.white)
+                Text("♪").font(.title.weight(.bold)).foregroundStyle(.white)
             }
         }
-        .lineLimit(1)
-        .truncationMode(.tail)
+        .lineLimit(2)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
+        .shadow(color: .black.opacity(0.5), radius: 6, y: 2)
         .animation(.easeInOut(duration: 0.25), value: index)
     }
 }
@@ -1894,7 +1896,7 @@ struct NowPlayingScrubber: View {
         }
         .frame(height: rowHeight)
         // Keep quality controls outside the seek gesture's subtree.
-        .overlay(alignment: .bottom) {
+        .overlay(alignment: .center) {
             if showsQualityControl {
                 NowPlayingQualityControl()
                     .frame(width: 148, height: 24)
