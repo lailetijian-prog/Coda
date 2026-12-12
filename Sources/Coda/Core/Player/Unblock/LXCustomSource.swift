@@ -190,7 +190,7 @@ final class LXScriptEngine: @unchecked Sendable {
         guard !loadAttempted else { return }
         loadAttempted = true
         guard let script = bundledScript() else {
-            log.error("\(scriptFile).js not found in bundle")
+            log.error("\(self.scriptFile, privacy: .public).js not found in bundle")
             return
         }
         let context = JSContext()!
