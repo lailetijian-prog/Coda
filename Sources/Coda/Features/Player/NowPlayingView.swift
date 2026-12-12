@@ -1332,32 +1332,27 @@ private struct PortraitTwoLineLyrics: View {
 
     var body: some View {
         let lines = player.lyrics?.lines ?? []
-        let index = cursor.activeIndex
-        let current = index.flatMap { lines.indices.contains($0) ? lines[$0] : nil }
-        let nextIndex = (index ?? -1) + 1
-        let next = lines.indices.contains(nextIndex) ? lines[nextIndex] : nil
-        VStack(spacing: 6) {
-            Text(displayText(current))
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(.white)
-                .id(current?.id)
-            Text(displayText(next))
-                .font(.body)
-                .foregroundStyle(.white.opacity(0.6))
-                .id(next?.id)
+        let index = cursor.activeIndex ?? -1
+        // As many lines as fit over the artwork: two sung, current, three upcoming.
+        let visible = (index - 2)...(index + 3)
+        VStack(spacing: 8) {
+            ForEach(Array(visible), id: \.self) { i in
+                if lines.indices.contains(i) {
+                    Text(lines[i].text.isEmpty ? "♪" : lines[i].text)
+                        .font(i == index ? .title2.weight(.semibold) : .body)
+                        .foregroundStyle(.white.opacity(i == index ? 1 : i < index ? 0.35 : 0.6))
+                        .id(lines[i].id)
+                }
+            }
+            if lines.isEmpty {
+                Text("♪").font(.title2.weight(.semibold)).foregroundStyle(.white)
+            }
         }
         .lineLimit(1)
         .truncationMode(.tail)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .animation(.easeInOut(duration: 0.25), value: index)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(current.map { "当前歌词：\($0.text)" } ?? "歌词")
-    }
-
-    private func displayText(_ line: LyricLine?) -> String {
-        guard let line, !line.text.isEmpty else { return "♪" }
-        return line.text
     }
 }
 #endif
